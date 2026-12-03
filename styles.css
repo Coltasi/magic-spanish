@@ -294,3 +294,50 @@ button.striptxt{background:none;border:0;padding:0;margin:0;color:inherit;text-a
   .plan .pt b{font-size:18px}
   main:has(.strip) .btn.big{padding-block:14px}
 }
+
+/* session screens: everything fits one screen */
+main:has(.topbar){gap:14px;padding-block:14px 16px}
+.steplabel{margin:-6px 0 -4px}
+h2.lead{font-size:21px;line-height:1.2}
+.rulelist{gap:10px}
+.rule{padding:10px 14px;gap:2px}
+.rulehead{font-size:22px}
+.rule .ex{padding:0}
+.rule .ex b,.gex .ex b{font-size:20px}
+.gtable .gr{padding:7px 12px}
+.gr b{font-size:18px}
+.gex{gap:2px}
+.answer{gap:2px}
+.answer .stemnote{margin-top:0}
+.conj2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+.cr{flex-direction:column;align-items:flex-start;gap:0;padding:5px 12px;border-radius:12px}
+.cr .pn{font-size:14px;line-height:1.2}
+.cr .vf{font-size:22px;line-height:1.15}
+.cr.hit .vf b{text-underline-offset:3px;text-decoration-thickness:2px}
+main:has(#chat){height:100dvh;flex:none}
+#chat{min-height:0}
+.bub{padding:10px 14px}
+.bub .es{font-size:22px}
+.intro{margin-top:8px}
+@media (max-height:700px){
+  main:has(.topbar){gap:10px;padding-block:10px 12px}
+  main:has(.topbar) .btn.big{padding-block:14px}
+  .field{padding:10px 14px}
+  .rule .ex b,.gex .ex b{font-size:18px}
+}
+.answerin[readonly]{padding:6px 12px;font-size:var(--t-body)}
+@media (max-height:700px){ .answer .stemnote{display:none} .cue{margin-top:4px;padding:2px 12px} }
+@media (max-height:700px){ .cr{padding:3px 10px} .cr .vf{font-size:20px} .conj2{gap:4px} main:has(.topbar) .link.center{margin-top:-4px} }
+
+/* Hoy header */
+main:has(.hoyhead){padding-top:max(32px,env(safe-area-inset-top,0px))}
+.hoyhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.hdate{margin:0;font-size:var(--t-small);color:var(--muted)}
+.hoyt{font-size:36px;line-height:1}
+.hoyhead .pill{padding:6px 14px;box-shadow:0 0 0 2px var(--line);font-family:var(--display);font-size:var(--t-body)}
+button.strip{width:100%;border:0;text-align:left;font:inherit;cursor:pointer;box-shadow:0 2px 0 #141414}
+button.strip:active{transform:translateY(1px);box-shadow:none}
+.strip .chg{flex:none;font-size:var(--t-small);font-weight:600;background:#141414;color:var(--yellow);border-radius:999px;padding:6px 12px}
+@media (max-height:700px){ main:has(.hoyhead){padding-top:20px} .hoyt{font-size:28px} }
+@media (max-height:660px){ .hoyt{display:none} .hoyhead{align-items:center} }
+@media (max-height:660px){ main:has(.hoyhead){padding-top:14px;gap:9px} .plan li{padding:3px 12px} }

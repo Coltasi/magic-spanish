@@ -231,27 +231,52 @@ function maybePass(n) {
 }
 
 /* ---------- session builder ---------- */
-function buildSession(only) {
-  const L = lesson(S.current), m = S.settings.minutes;
+const SECTION_INFO = {
+  numbers: { title: "Números", icon: "🔢", what: n => "Warm up with 5 numbers. You'll hear some, read some and say some out loud." },
+  listen: { title: "Escuchar", icon: "👂", what: n => "Listen to Marta and Roberto. Tap Siguiente for each line, then answer their question." },
+  words: { title: "Palabras nuevas", icon: "✏️", what: n => `First the idea of this lesson, then ${n} new words. Hear each one and type it once.` },
+  practice: { title: "Practicar", icon: "💬", what: n => `${n} short exercises. Type the Spanish, then check.` },
+  review: { title: "Repaso", icon: "🔁", what: n => `${n} words from earlier days. See the English, type the Spanish.` }
+};
+function todayDone() { const t = S.today; return t && t.date === dayKey() ? t.done : []; }
+function markSectionDone(k) { if (!S.today || S.today.date !== dayKey()) S.today = { date: dayKey(), done: [] }; if (!S.today.done.includes(k)) S.today.done.push(k); save(); }
+function planFor(L) {
+  const m = S.settings.minutes;
   const practiceN = m <= 8 ? 6 : m >= 15 ? 10 : 8, reviewN = m <= 8 ? 10 : m >= 15 ? 20 : 15;
+  const newWords = L.words.filter(w => !S.cards[cardId(L.n, w[0])]).slice(0, 5);
+  const due = dueCards(reviewN);
+  return [
+    { k: "numbers", n: 5, min: 1 },
+    { k: "listen", n: L.chat.length, min: 2 },
+    { k: "words", n: newWords.length, min: Math.max(1, Math.ceil(newWords.length * 0.6)), skip: !newWords.length },
+    { k: "practice", n: practiceN, min: 4 },
+    { k: "review", n: due.length, min: Math.max(1, Math.ceil(due.length * 0.25)), skip: !due.length }
+  ].filter(x => !x.skip);
+}
+function buildSession(only) {
+  const L = lesson(S.current), plan = planFor(L);
+  const practiceN = (plan.find(x => x.k === "practice") || {}).n || 8;
   const newWords = L.words.filter(w => !S.cards[cardId(L.n, w[0])]).slice(0, 5);
   let pool = shuffle(L.practice);
   const prev = LESSONS.filter(l => l.n < L.n);
   if (prev.length) pool = pool.slice(0, practiceN - 2).concat(shuffle(prev.flatMap(l => l.practice.map(p => Object.assign({ from: l.n }, p)))).slice(0, 2));
+  const done = only ? [] : todayDone();
+  let secs = only ? [only] : plan.map(x => x.k).filter(k => !done.includes(k));
+  if (!secs.length) secs = plan.map(x => x.k);
   const steps = [];
-  const want = k => !only || only === k;
-  if (want("numbers")) steps.push({ k: "numbers" });
-  if (want("listen")) steps.push({ k: "listen" });
-  if (want("words")) { if (newWords.length) { steps.push({ k: "rules" }); newWords.forEach(w => steps.push({ k: "word", w })); } else if (only) steps.push({ k: "rules" }); }
-  if (want("practice")) pool.slice(0, practiceN).forEach(p => steps.push({ k: "practice", p }));
-  if (want("review")) { const due = dueCards(reviewN); due.forEach(id => steps.push({ k: "review", id })); if (only && !due.length) steps.push({ k: "nodue" }); }
-  return { L, steps, i: 0, right: 0, total: 0, full: !only, lapsed: new Set() };
+  secs.forEach(k => {
+    const info = plan.find(x => x.k === k), idx = plan.findIndex(x => x.k === k);
+    const sec = { k, title: SECTION_INFO[k].title, idx: idx + 1, of: plan.length };
+    const add = st => steps.push(Object.assign(st, { sec }));
+    if (!only) add({ k: "intro", n: info ? info.n : 0, min: info ? info.min : 0 });
+    if (k === "numbers") add({ k: "numbers" });
+    if (k === "listen") add({ k: "listen" });
+    if (k === "words") { if (newWords.length) { add({ k: "rules" }); newWords.forEach(w => add({ k: "word", w })); } else add({ k: "rules" }); }
+    if (k === "practice") pool.slice(0, practiceN).forEach(p => add({ k: "practice", p }));
+    if (k === "review") { const due = dueCards(S.settings.minutes <= 8 ? 10 : S.settings.minutes >= 15 ? 20 : 15); due.forEach(id => add({ k: "review", id })); if (!due.length) add({ k: "nodue" }); }
+  });
+  return { L, steps, i: 0, right: 0, total: 0, full: !only, lapsed: new Set(), resumed: done.length > 0 };
 }
-function minutesFor(L) {
-  const newN = L.words.filter(w => !S.cards[cardId(L.n, w[0])]).slice(0, 5).length, due = Math.min(dueCards(99).length, 15);
-  return { numbers: 1, listen: 2, words: newN ? Math.max(1, Math.ceil(newN * 0.6)) : 0, practice: 4, review: due ? Math.max(1, Math.ceil(due * 0.25)) : 0 };
-}
-
 /* ---------- screens ---------- */
 const scr = $("#screen"), bar = $("#tabbar");
 let SESSION = null;
@@ -279,38 +304,54 @@ document.addEventListener("keydown", e => { const t = e.target.closest && e.targ
 /* Hoy */
 function showToday() {
   SESSION = null;
-  const L = lesson(S.current), mins = minutesFor(L), total = Object.values(mins).reduce((a, b) => a + b, 0);
-  const doneToday = S.streak.last === dayKey(), streak = liveStreak();
-  const tile = (k, c, label, wide) => `<button class="tile ${c}${wide ? " wide" : ""}" data-go="only-${k}" aria-label="Just ${label}"><b>${mins[k] || 0}</b><span>min</span><em>${label}</em></button>`;
+  const L = lesson(S.current), plan = planFor(L), done = todayDone(), streak = liveStreak();
+  const finished = S.streak.last === dayKey();
+  const left = plan.filter(x => !done.includes(x.k)), mins = left.reduce((a, x) => a + x.min, 0);
+  const nextK = left.length ? left[0].k : null;
+  const label = x => x.k === "words" ? `${x.n} new words` : x.k === "practice" ? `${x.n} exercises` : x.k === "review" ? `${x.n} words to review` : x.k === "listen" ? "a short conversation" : "5 numbers";
   render(`
-  <section class="hero">
+  <section class="hero slim">
     <div class="sun"></div>
     <div class="hero-top"><span>Lección ${L.n}</span><span class="pill">${streak ? "Día " + streak + " 🔥" : "Empieza tu racha"}</span></div>
     <div class="hero-title">${escH(L.title)}</div>
     <p class="hero-sub">${escH(L.sub)}</p>
   </section>
-  <div class="tiles">
-    ${tile("numbers", "t-a", "Números")}${tile("listen", "t-y", "Escuchar")}
-    ${tile("words", "t-c", "Palabras")}${tile("practice", "t-r", "Practicar")}
-    ${tile("review", "t-k", "Repaso", true)}
-  </div>
-  ${doneToday
-      ? `<button class="btn big done-today" data-go="start">Hecho hoy ✓ <span>· otra vez</span></button>`
-      : `<button class="btn primary big" data-go="start">Empezar <span>· ${total} min</span></button>`}`, "today");
+  <div class="planhead"><h2>${finished ? "Hecho hoy ✓" : "Tu plan de hoy"}</h2><span class="small">${finished ? "See you tomorrow" : `${plan.length} steps · about ${mins} min`}</span></div>
+  <ol class="plan">${plan.map((x, i) => {
+    const d = done.includes(x.k) || finished, now = !finished && x.k === nextK;
+    return `<li class="${d ? "done" : ""} ${now ? "now" : ""}"><span class="num">${d ? "✓" : i + 1}</span><span class="pt"><b>${SECTION_INFO[x.k].title}</b><span>${label(x)}</span></span><span class="pm">${x.min} min</span></li>`;
+  }).join("")}</ol>
+  ${finished
+      ? `<button class="btn big" data-go="start">Otra vez <span>· extra practice</span></button>`
+      : `<button class="btn primary big" data-go="start">${done.length ? "Continuar" : "Empezar"} <span>· paso ${plan.findIndex(x => x.k === nextK) + 1} de ${plan.length}</span></button>`}
+  <p class="small center">Press the button and the app takes you through each step in order.</p>
+  <details class="extra"><summary>Practise just one part</summary><div class="chips">${plan.map(x => `<button data-go="only-${x.k}">${SECTION_INFO[x.k].title}</button>`).join("")}</div></details>`, "today");
 }
 
 /* Session runner */
 function startSession(only) { SESSION = buildSession(only); newlyAwarded = []; runStep(); }
 function topbar() {
   const s = SESSION, pct = Math.round(100 * s.i / Math.max(1, s.steps.length));
-  return `<div class="topbar"><div class="bar"><i style="width:${pct}%"></i></div><button class="x" data-go="today" aria-label="Quit session">✕</button></div>`;
+  const st = s.steps[s.i], sec = st && st.sec;
+  return `<div class="topbar"><div class="bar"><i style="width:${pct}%"></i></div><button class="x" data-go="today" aria-label="Quit session">✕</button></div>${sec && s.full ? `<p class="steplabel">Paso ${sec.idx} de ${sec.of} · ${escH(sec.title)}</p>` : ""}`;
 }
-function nextStep() { SESSION.i++; save(); runStep(); }
+function nextStep() {
+  const s = SESSION, cur = s.steps[s.i], nxt = s.steps[s.i + 1];
+  if (s.full && cur && cur.sec && (!nxt || nxt.sec.k !== cur.sec.k)) markSectionDone(cur.sec.k);
+  s.i++; save(); runStep();
+}
 function runStep() {
   const s = SESSION; if (!s) return showToday();
   if (s.i >= s.steps.length) return finishSession();
   const st = s.steps[s.i];
-  ({ numbers: stepNumbers, listen: stepListen, rules: stepRules, word: stepWord, practice: stepPractice, review: stepReview, nodue: stepNoDue })[st.k](st);
+  ({ intro: stepIntro, numbers: stepNumbers, listen: stepListen, rules: stepRules, word: stepWord, practice: stepPractice, review: stepReview, nodue: stepNoDue })[st.k](st);
+}
+function stepIntro(st) {
+  const sec = st.sec, info = SECTION_INFO[sec.k];
+  render(`${topbar()}<div class="intro"><div class="introicon" aria-hidden="true">${info.icon}</div>
+    <p class="small">About ${st.min} min</p><h1>${escH(info.title)}</h1><p class="introwhat">${escH(info.what(st.n))}</p></div>
+    <div class="spacer"></div><button class="btn primary big" id="cont">Vamos</button>`);
+  $("#cont").onclick = nextStep;
 }
 function stepNumbers() {
   const mode = NMODES[daysBetween("2026-01-05", dayKey()) % NMODES.length];

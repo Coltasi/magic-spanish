@@ -142,20 +142,21 @@ function numbersDrill(host, opts) {
     const ph = mode === "time" ? "e.g. 9:40" : mode === "price" ? "e.g. 23,40" : "digits";
     const speakQ = slow => say(q.speak || q.words, slow);
     const body = host.querySelector(".nbody"), act = host.querySelector(".nact"), score = host.querySelector(".nscore");
+    host.querySelector(".nfb").innerHTML = "";
     if (kind === "listen") {
       body.innerHTML = `<p class="small">Listen and type the number</p>
         <div class="row" style="gap:12px"><button class="btn primary" data-play style="font-size:var(--t-sub)">🔊 Play</button><button class="btn" data-slow>Slower</button></div>
-        <form autocomplete="off"><input class="field numin" inputmode="decimal" placeholder="${ph}" aria-label="Type the number you heard"></form><div class="nfb"></div>`;
+        <form autocomplete="off"><input class="field numin" inputmode="decimal" placeholder="${ph}" aria-label="Type the number you heard"></form>`;
       body.querySelector("[data-play]").onclick = () => speakQ(false); body.querySelector("[data-slow]").onclick = () => speakQ(true);
       if (fromClick) speakQ(false);
     } else if (kind === "read") {
       body.innerHTML = `<p class="small">Read it and type the number</p><div class="word" style="font-size:var(--t-sub)">${escH(q.words)}</div>
-        <form autocomplete="off"><input class="field numin" inputmode="decimal" placeholder="${ph}" aria-label="Type the number"></form><div class="nfb"></div>`;
+        <form autocomplete="off"><input class="field numin" inputmode="decimal" placeholder="${ph}" aria-label="Type the number"></form>`;
     } else {
-      body.innerHTML = `<p class="small">Say it out loud${q.note ? " (" + q.note + ")" : ""}</p><div class="word" style="font-size:52px">${escH(q.digits)}</div><div class="nfb"></div>`;
+      body.innerHTML = `<p class="small">Say it out loud${q.note ? " (" + q.note + ")" : ""}</p><div class="word" style="font-size:52px">${escH(q.digits)}</div>`;
       act.innerHTML = `<button class="btn primary" data-reveal>Show and hear the answer</button>`;
       act.querySelector("[data-reveal]").onclick = () => {
-        body.querySelector(".nfb").innerHTML = `<div class="answer good"><div class="word" style="font-size:var(--t-sub)">${escH(q.speak || q.words)}</div><p class="small">Did you say it right?</p></div>`;
+        host.querySelector(".nfb").innerHTML = `<div class="answer good"><div class="word" style="font-size:var(--t-sub)">${escH(q.speak || q.words)}</div><p class="small">Did you say it right?</p></div>`;
         speakQ(false);
         act.innerHTML = `<div class="row"><button class="btn" data-no>Not quite</button><button class="btn primary" data-yes>I got it</button></div>`;
         act.querySelector("[data-no]").onclick = () => { n++; numberResult(false); tally(); next(true); };
@@ -171,7 +172,7 @@ function numbersDrill(host, opts) {
       const ok = q.accept.map(clean).includes(a); if (ok) right++;
       numberResult(ok);
       inp.readOnly = true; inp.style.borderColor = ok ? "var(--ok)" : "var(--red)";
-      body.querySelector(".nfb").innerHTML = `<div class="answer ${ok ? "good" : ""}"><div class="word" style="font-size:var(--t-sub)">${escH(q.digits)}</div><p>${escH(q.speak || q.words)}</p></div>`;
+      host.querySelector(".nfb").innerHTML = `<div class="answer ${ok ? "good" : ""}"><div class="word" style="font-size:var(--t-sub)">${escH(q.digits)}</div><p>${escH(q.speak || q.words)}</p></div>`;
       if (kind === "read") speakQ(false);
       tally(); btn.textContent = "Next";
     };
@@ -313,12 +314,12 @@ function runStep() {
 }
 function stepNumbers() {
   const mode = NMODES[daysBetween("2026-01-05", dayKey()) % NMODES.length];
-  render(`${topbar()}<div><p class="small">Warm-up · 1 minute</p><h2>Números</h2></div><div class="nbody"></div><div class="spacer"></div><p class="small nscore"></p><div class="nact"></div>`);
+  render(`${topbar()}<div><p class="small">Warm-up · 1 minute</p><h2>Números</h2></div><div class="nbody"></div><div class="nact"></div><div class="nfb"></div><div class="spacer"></div><p class="small nscore"></p>`);
   numbersDrill(scr, { mode, limit: 5, onDone: (r, n) => { SESSION.right += r; SESSION.total += n; nextStep(); } }).start(false);
 }
 function stepListen() {
   const L = SESSION.L, chat = L.chat, g = L.gap;
-  render(`${topbar()}<div><p class="small">Escuchar · tap a line to hear it, hold for English</p></div><div class="chat" id="chat"></div><div class="spacer"></div><div id="chatact"></div>`);
+  render(`${topbar()}<div><p class="small">Escuchar · tap a line to hear it, hold for English</p></div><div class="chat" id="chat"></div><div id="chatact"></div>`);
   const box = $("#chat"), act = $("#chatact"); let k = 0;
   function bubble(c) {
     const d = document.createElement("button"); d.className = "bub " + c[0]; d.type = "button";
@@ -358,17 +359,17 @@ function stepRules() {
   <div class="spacer"></div><button class="btn primary big" id="cont">Continuar</button>`);
   $("#cont").onclick = nextStep;
 }
-function answerInput(ph) {
+function answerInput(ph, btn) {
   return `<form id="af" autocomplete="off"><input class="field answerin" id="ans" placeholder="${escH(ph || "Type it in Spanish")}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer"></form>
+  <div id="act">${btn}</div>
   <div class="keys">${"áéíóúñ¿¡".split("").map(c => `<button type="button" data-key="${c}">${c}</button>`).join("")}</div>`;
 }
 function stepWord(st) {
   const L = SESSION.L, [w, en] = st.w, id = cardId(L.n, w), pos = SESSION.steps.filter(x => x.k === "word"), idx = pos.indexOf(st) + 1;
   render(`${topbar()}<div><p class="small">New word · ${idx} of ${pos.length}</p>
     <div class="wordrow"><div class="word">${escH(w)}</div><button class="spk" data-say="${escH(w)}" data-autosay aria-label="Hear it">🔊</button></div><p class="muted">${escH(en)}</p></div>
-    ${answerInput("Type it once")}
-    <div id="memo"><button class="link" id="addmemo">+ Add a personal memory</button></div>
-    <div class="spacer"></div><p class="feedback" id="fb" hidden></p><button class="btn primary big" id="cont">Continuar</button>`);
+    ${answerInput("Type it once", `<p class="feedback" id="fb" hidden></p><button class="btn primary big" id="cont">Continuar</button>`)}
+    <div id="memo"><button class="link" id="addmemo">+ Add a personal memory</button></div>`);
   const inp = $("#ans");
   $("#addmemo").onclick = () => { $("#memo").innerHTML = `<label class="small" for="memotxt">Something it reminds you of. You'll see it when you review this word.</label><textarea id="memotxt" class="field memo" rows="2">${escH(S.notes[id] || "")}</textarea>`; $("#memotxt").focus(); };
   const go = () => {
@@ -386,7 +387,7 @@ function stepPractice(st) {
   render(`${topbar()}<div><p class="small">${KIND_LABEL[p.t]}${p.from ? " · from lección " + p.from : ""}</p>
     ${p.t === "answer" || p.t === "question" ? `<div class="wordrow"><h2>${escH(p.p)}</h2><button class="spk" data-say="${escH(p.p)}" ${p.t === "answer" ? "data-autosay" : ""} aria-label="Hear it">🔊</button></div>` : `<h2>${escH(p.p)}</h2>`}
     ${p.cue ? `<p class="cue">${escH(p.cue)}</p>` : ""}</div>
-    ${answerInput()}<div id="fbk"></div><div class="spacer"></div><div id="act"><button class="btn primary big" id="chk">Comprobar</button></div>`);
+    ${answerInput("", `<button class="btn primary big" id="chk">Comprobar</button>`)}<div id="fbk"></div>`);
   const inp = $("#ans");
   const check = () => {
     const r = grade(inp.value, p); if (!r) return;
@@ -402,6 +403,7 @@ function stepPractice(st) {
     $("#fbk").innerHTML = `<div class="answer ${ok ? "good" : ""}"><div class="wordrow"><div class="word" style="font-size:var(--t-sub)">${escH(p.a)}</div><button class="spk" data-say="${escH(p.a)}" aria-label="Hear it">🔊</button></div>
       ${r === "accent" ? `<p class="small">Only the accents were off. Strict accents is on in Ajustes.</p>` : r === "right-accent" ? `<p class="small">Right. Watch the accents.</p>` : ""}
       ${p.tip && !ok ? `<p class="small">${escH(p.tip)}</p>` : ""}${!ok ? table : ""}</div>`;
+    { const kk = scr.querySelector(".keys"); if (kk) kk.hidden = true; }
     $("#act").innerHTML = `<button class="btn primary big" id="nx">Siguiente</button>${!ok ? `<button class="link center" id="typo">I was right, it was a typo</button>` : ""}`;
     $("#nx").onclick = nextStep;
     const ty = $("#typo"); if (ty) ty.onclick = () => { SESSION.right++; const h = S.lessonHist[L.n]; if (h && h.length) h[h.length - 1] = 1; nextStep(); };
@@ -413,7 +415,7 @@ function stepReview(st) {
   const d = cardData(st.id); if (!d) return nextStep();
   const note = S.notes[st.id];
   render(`${topbar()}<div><p class="small">Repaso · lección ${d.n}</p><h2>${escH(d.en)}</h2>${note ? `<p class="memo-show">💭 ${escH(note)}</p>` : ""}</div>
-    ${answerInput()}<div id="fbk"></div><div class="spacer"></div><div id="act"><button class="btn primary big" id="chk">Comprobar</button></div>`);
+    ${answerInput("", `<button class="btn primary big" id="chk">Comprobar</button>`)}<div id="fbk"></div>`);
   const inp = $("#ans");
   const check = () => {
     const r = grade(inp.value, { a: d.es }); if (!r) return;
@@ -426,6 +428,7 @@ function stepReview(st) {
     const art = /^(el|la|un|una) /.test(d.es) && !/^(el|la|un|una) /.test(norm(inp.value));
     $("#fbk").innerHTML = `<div class="answer ${ok ? "good" : ""}"><div class="wordrow"><div class="word" style="font-size:var(--t-sub)">${escH(d.es)}</div><button class="spk" data-say="${escH(d.es)}" aria-label="Hear it">🔊</button></div>
       ${r === "accent" ? `<p class="small">Only the accents were off.</p>` : art ? `<p class="small">Learn it with its article.</p>` : !ok ? `<p class="small">It comes back in a moment.</p>` : ""}</div>`;
+    { const kk = scr.querySelector(".keys"); if (kk) kk.hidden = true; }
     $("#act").innerHTML = `<button class="btn primary big" id="nx">Siguiente</button>${!ok ? `<button class="link center" id="typo">I was right, it was a typo</button>` : ""}`;
     $("#nx").onclick = nextStep;
     const ty = $("#typo"); if (ty) ty.onclick = () => { if (first) { S.cards[st.id].lapses--; schedule(st.id, true); } SESSION.steps.splice(SESSION.steps.findIndex((x, i) => i > SESSION.i && x.id === st.id), 1); SESSION.right++; nextStep(); };
@@ -516,7 +519,7 @@ function showNumbers() {
   <div class="chips" id="modes" role="group" aria-label="What to practise">
     ${[["small", "0–100"], ["big", "Big numbers"], ["price", "Prices"], ["time", "Time"]].map(([k, l]) => `<button data-m="${k}" aria-pressed="${k === numMode}">${l}</button>`).join("")}
   </div>
-  <div class="nbody"></div><div class="spacer"></div><p class="small nscore"></p><div class="nact"></div>`, "numbers");
+  <div class="nbody"></div><div class="nact"></div><div class="nfb"></div><div class="spacer"></div><p class="small nscore"></p>`, "numbers");
   const d = numbersDrill(scr, { mode: numMode });
   document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { numMode = b.dataset.m; document.querySelectorAll("#modes button").forEach(x => x.setAttribute("aria-pressed", x === b)); d.setMode(numMode); });
   d.start(false);
@@ -572,3 +575,9 @@ function alertBox(msg) { const p = document.createElement("p"); p.className = "s
 /* ---------- boot ---------- */
 route();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => { });
+
+/* Keep the action button visible above the on-screen keyboard */
+document.addEventListener("focusin", e => {
+  if (!e.target.matches || !e.target.matches("#screen input")) return;
+  setTimeout(() => { const a = scr.querySelector("#act, .nact, #chatact"); if (a) a.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 350);
+});

@@ -261,3 +261,36 @@ input,textarea{font:inherit}
 .plan .pt b{font-size:20px}
 main:has(.strip){gap:16px;padding-block:14px 16px}
 .planhead{margin-bottom:-6px}
+
+/* lesson picker + grammar */
+button.striptxt{background:none;border:0;padding:0;margin:0;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.stripl u{text-underline-offset:3px}
+.gtable{display:flex;flex-direction:column;border:2px solid var(--line);border-radius:16px;overflow:hidden}
+.gr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 14px;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.gr:first-child{border-top:0}
+.gr b{font-family:var(--display);font-weight:500;font-size:20px;color:var(--ink)}
+.gr span{font-size:var(--t-small);color:var(--muted);text-align:right}
+.gex{display:flex;flex-direction:column;gap:6px}
+.pickhead{display:flex;justify-content:space-between;align-items:center}
+.picklist{display:flex;flex-direction:column;gap:6px}
+.pk{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:16px;border:2px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pk .num{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:18px;background:var(--line);color:var(--ink)}
+.pk .pt{flex:1;display:flex;flex-direction:column;line-height:1.25}
+.pk .pt b{font-family:var(--display);font-weight:500;font-size:20px}
+.pk .pt span{font-size:var(--t-small);color:var(--muted)}
+.pk.on{border-color:var(--ink);background:var(--yellow);color:#141414}
+.pk.on .num{background:#141414;color:var(--yellow)}
+.pk.on .pt span{color:#141414}
+.picklist.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.picklist.grid .pk{padding:6px 8px;gap:8px}
+.picklist.grid .num{width:26px;height:26px;font-size:15px}
+.picklist.grid .pt b{font-size:17px}
+@media (max-height:700px){
+  main:has(.strip){gap:10px;padding-block:10px}
+  .strip{padding:8px 14px}
+  .striptxt b{font-size:22px}
+  .plan li{padding:4px 12px}
+  .plan .num{width:28px;height:28px;font-size:16px}
+  .plan .pt b{font-size:18px}
+  main:has(.strip) .btn.big{padding-block:14px}
+}

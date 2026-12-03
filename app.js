@@ -66,7 +66,7 @@ function grade(input, item) {
 /* ---------- conjugation table (pretérito indefinido, regular -ar) ---------- */
 const PERSONS = [["yo", "é"], ["tú", "aste"], ["él, ella, usted", "ó"], ["nosotros", "amos"], ["vosotros", "asteis"], ["ellos, ustedes", "aron"]];
 function conjTable(stem, hit) {
-  return `<p class="stemnote">Same stem <b>${escH(stem)}-</b>, only the ending changes. Tap a row to hear it.</p><div class="conj2">` +
+  return `<p class="stemnote">Stem <b>${escH(stem)}-</b> + ending. Tap to hear.</p><div class="conj2">` +
     PERSONS.map(([p, e], i) => `<div class="cr ${i === hit ? "hit" : ""}" data-say="${escH(p.split(",")[0] + " " + stem + e)}" role="button" tabindex="0"><span class="pn">${escH(p)}</span><span class="vf">${escH(stem)}<b>${e}</b></span></div>`).join("") + `</div>`;
 }
 function personOf(answer) {
@@ -283,7 +283,7 @@ function buildSession(only) {
     if (k === "numbers") add({ k: "numbers" });
     if (k === "grammar") { const g = gramUnit(); add({ k: "grule", g }); shuffle(g.drill).forEach(p => add({ k: "practice", p, g })); }
     if (k === "listen") add({ k: "listen" });
-    if (k === "words") { if (newWords.length) { add({ k: "rules" }); newWords.forEach(w => add({ k: "word", w })); } else add({ k: "rules" }); }
+    if (k === "words") { const parts = Math.ceil(L.rules.length / 2); for (let r = 0; r < parts; r++) add({ k: "rules", part: r, parts }); newWords.forEach(w => add({ k: "word", w })); }
     if (k === "practice") pool.slice(0, practiceN).forEach(p => add({ k: "practice", p }));
     if (k === "review") { const due = dueCards(S.settings.minutes <= 8 ? 10 : S.settings.minutes >= 15 ? 20 : 15); due.forEach(id => add({ k: "review", id })); if (!due.length) add({ k: "nodue" }); }
   });
@@ -317,6 +317,8 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { const t = e.target.closest && e.target.closest(".cr[data-say]"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); say(t.dataset.say); } });
 
 /* Hoy */
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"], MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const hoyDate = (d = new Date()) => `${DIAS[d.getDay()].replace(/^./, c => c.toUpperCase())}, ${d.getDate()} de ${MESES[d.getMonth()]}`;
 function showToday() {
   SESSION = null;
   const L = lesson(S.current), plan = planFor(L), done = todayDone(), streak = liveStreak();
@@ -325,10 +327,11 @@ function showToday() {
   const nextK = left.length ? left[0].k : null;
   const label = x => x.k === "words" ? (x.n ? `the idea + ${x.n} new words` : "the idea, revisited") : x.k === "grammar" ? escH(gramUnit().t) : x.k === "practice" ? `${x.n} exercises` : x.k === "review" ? `${x.n} words to review` : x.k === "listen" ? "a short conversation" : "5 numbers";
   render(`
-  <section class="strip">
-    <button class="striptxt" data-go="pick" aria-label="Choose a lesson"><span class="stripl">Lección ${L.n} · <u>cambiar</u></span><b>${escH(L.title)}</b></button>
-    <span class="pill">${streak ? streak + " 🔥" : "0 🔥"}</span>
-  </section>
+  <header class="hoyhead"><div><p class="hdate">${hoyDate()}</p><h1 class="hoyt">¡Hola!</h1></div><span class="pill">${streak} 🔥</span></header>
+  <button class="strip" data-go="pick" aria-label="Choose a lesson">
+    <span class="striptxt"><span class="stripl">Lección ${L.n}</span><b>${escH(L.title)}</b></span>
+    <span class="chg">Cambiar ›</span>
+  </button>
   <div class="planhead"><h2>${finished ? "Hecho hoy ✓" : "Tu plan de hoy"}</h2><span class="small">${finished ? "See you tomorrow" : `${plan.length} steps · about ${mins} min`}</span></div>
   <ol class="plan">${plan.map((x, i) => {
     const d = done.includes(x.k) || finished, now = !finished && x.k === nextK;
@@ -408,7 +411,7 @@ function stepListen() {
 }
 function stepGRule(st) {
   const g = st.g;
-  render(`${topbar()}<div><p class="small">Gramática · ${escH(g.t)}</p><h2>${escH(g.en)}</h2></div>
+  render(`${topbar()}<div><p class="small">Gramática · ${escH(g.t)}</p><h2 class="lead">${escH(g.en)}</h2></div>
   <div class="gtable">${g.rows.map(r => `<button class="gr" data-say="${escH(r[0].split(" · ")[0])}"><b>${escH(r[0])}</b><span>${escH(r[1])}</span></button>`).join("")}</div>
   <div class="gex">${g.ex.map(x => `<button class="ex" data-say="${escH(x[1])}"><span class="small">${escH(x[0])}</span><b>${escH(x[1])}</b></button>`).join("")}</div>
   <div class="spacer"></div><button class="btn primary big" id="cont">Practicar</button>`);
@@ -423,10 +426,10 @@ function showPick() {
   <p class="small">Gramática: one topic a day, in order. Jump to any.</p>
   <div class="picklist grid">${GRAMMAR.map((g, i) => `<button class="pk ${i === gi ? "on" : ""}" data-go="gram-${i}"><span class="num">${S.gramDone.includes(g.id) ? "✓" : i + 1}</span><span class="pt"><b>${escH(g.t)}</b></span></button>`).join("")}</div>`, "today");
 }
-function stepRules() {
-  const L = SESSION.L;
-  render(`${topbar()}<div><p class="small">Lección ${L.n} · the idea</p><h2>${escH(L.idea)}</h2></div>
-  <div class="rulelist">${L.rules.map(r => `<div class="rule"><div class="rulehead"><span>${escH(r.en)}</span><span class="arrow">→</span><span class="to">${escH(r.es)}</span></div>
+function stepRules(st) {
+  const L = SESSION.L, part = st.part || 0, parts = st.parts || 1;
+  render(`${topbar()}<div><p class="small">Lección ${L.n} · the idea${parts > 1 ? ` · ${part + 1} of ${parts}` : ""}</p><h2 class="lead">${escH(L.idea)}</h2></div>
+  <div class="rulelist">${L.rules.slice(part * 2, part * 2 + 2).map(r => `<div class="rule"><div class="rulehead"><span>${escH(r.en)}</span><span class="arrow">→</span><span class="to">${escH(r.es)}</span></div>
     ${r.ex.map(x => `<button class="ex" data-say="${escH(x[1])}"><span class="small">${escH(x[0])}</span><b>${escH(x[1])}</b></button>`).join("")}</div>`).join("")}</div>
   <div class="spacer"></div><button class="btn primary big" id="cont">Continuar</button>`);
   $("#cont").onclick = nextStep;
@@ -478,6 +481,7 @@ function stepPractice(st) {
       ${p.tip && !ok ? `<p class="small">${escH(p.tip)}</p>` : ""}${!ok ? table : ""}</div>`;
     { const kk = scr.querySelector(".keys"); if (kk) kk.hidden = true; }
     $("#act").innerHTML = `<button class="btn primary big" id="nx">Siguiente</button>${!ok ? `<button class="link center" id="typo">I was right, it was a typo</button>` : ""}`;
+    $("#act").before($("#fbk")); inp.blur();
     $("#nx").onclick = nextStep;
     const ty = $("#typo"); if (ty) ty.onclick = () => { SESSION.right++; if (G) SESSION.gR++; else { const h = S.lessonHist[L.n]; if (h && h.length) h[h.length - 1] = 1; } nextStep(); };
   }
@@ -503,6 +507,7 @@ function stepReview(st) {
       ${r === "accent" ? `<p class="small">Only the accents were off.</p>` : art ? `<p class="small">Learn it with its article.</p>` : !ok ? `<p class="small">It comes back in a moment.</p>` : ""}</div>`;
     { const kk = scr.querySelector(".keys"); if (kk) kk.hidden = true; }
     $("#act").innerHTML = `<button class="btn primary big" id="nx">Siguiente</button>${!ok ? `<button class="link center" id="typo">I was right, it was a typo</button>` : ""}`;
+    $("#act").before($("#fbk")); inp.blur();
     $("#nx").onclick = nextStep;
     const ty = $("#typo"); if (ty) ty.onclick = () => { if (first) { S.cards[st.id].lapses--; schedule(st.id, true); } SESSION.steps.splice(SESSION.steps.findIndex((x, i) => i > SESSION.i && x.id === st.id), 1); SESSION.right++; nextStep(); };
   };

@@ -327,7 +327,7 @@ function showToday() {
   const finished = S.streak.last === dayKey();
   const left = plan.filter(x => !done.includes(x.k)), mins = left.reduce((a, x) => a + x.min, 0);
   const nextK = left.length ? left[0].k : null;
-  const label = x => x.k === "words" ? (x.n ? `the idea + ${x.n} new words` : "the idea, revisited") : x.k === "grammar" ? escH(gramUnit().t) : x.k === "practice" ? `${x.n} exercises` : x.k === "review" ? `${x.n} words to review` : x.k === "listen" ? "a short conversation" : "5 numbers";
+  const label = x => x.k === "words" ? (x.n ? `the idea + ${x.n} new words` : "the idea, revisited") : x.k === "grammar" ? escH(gramUnit().t) : x.k === "practice" ? `${x.n} exercises` : x.k === "review" ? `${x.n} ${x.n === 1 ? "word" : "words"} to review` : x.k === "listen" ? "a short conversation" : "5 numbers";
   render(`
   <header class="hoyhead"><div><h1 class="hoyt">Magic <em>Spanish</em></h1><p class="hdate">${hoyDate()}</p></div><span class="pill">${streak} 🔥</span></header>
   <button class="strip" data-go="pick" aria-label="Choose a lesson">
@@ -694,7 +694,14 @@ function alertBox(msg) { const p = document.createElement("p"); p.className = "s
 
 /* ---------- boot ---------- */
 route();
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => { });
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadSW && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+    reg.update();
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update(); });
+  }).catch(() => { });
+}
 
 /* Keep the action button visible above the on-screen keyboard */
 document.addEventListener("focusin", e => {

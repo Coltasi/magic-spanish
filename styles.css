@@ -374,3 +374,53 @@ main:has(.hoyhead) .btn.big{white-space:nowrap;overflow:hidden;text-overflow:ell
 main:has(.hoyhead){padding-top:max(28px,env(safe-area-inset-top,0px))}
 .hoyhead{margin-bottom:0}
 @media (max-height:660px){ main:has(.hoyhead){padding-top:16px} }
+
+/* ===== Hoy v3: generous spacing. Everything below overrides earlier Hoy rules. ===== */
+main:has(.hoyhead){
+  padding-top:calc(env(safe-area-inset-top,0px) + 44px);
+  padding-bottom:20px;
+  padding-left:max(24px,env(safe-area-inset-left,0px));
+  padding-right:max(24px,env(safe-area-inset-right,0px));
+  gap:22px;
+}
+main:has(.hoyhead) .hoyhead{margin:0}
+main:has(.hoyhead) .hoyt{display:block;font-size:30px}
+main:has(.hoyhead) .hdate{margin-top:6px}
+main:has(.hoyhead) .strip{padding:14px 18px}
+main:has(.hoyhead) .planhead{margin:4px 0 -10px}
+main:has(.hoyhead) .planhead h2{font-size:22px}
+main:has(.hoyhead) .plan{gap:8px}
+/* one-line step rows */
+main:has(.hoyhead) .plan li{padding:10px 14px;gap:12px;min-height:0}
+main:has(.hoyhead) .plan .num{width:28px;height:28px;font-size:16px}
+main:has(.hoyhead) .plan .pt{flex-direction:row;align-items:baseline;gap:8px;min-width:0}
+main:has(.hoyhead) .plan .pt b{font-size:19px;white-space:nowrap}
+main:has(.hoyhead) .plan .pt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+main:has(.hoyhead) .btn.big{padding:16px}
+@media (max-height:700px){
+  main:has(.hoyhead){padding-top:calc(env(safe-area-inset-top,0px) + 32px);gap:16px}
+  main:has(.hoyhead) .hoyt{font-size:26px}
+  main:has(.hoyhead) .plan li{padding:8px 12px}
+  main:has(.hoyhead) .btn.big{padding:14px}
+}
+@media (max-height:600px){
+  main:has(.hoyhead){padding-top:calc(env(safe-area-inset-top,0px) + 22px);gap:12px}
+  main:has(.hoyhead) .plan li{padding:6px 12px}
+  main:has(.hoyhead) .plan .pt span{display:none}
+}
+@media (max-height:700px){
+  main:has(.hoyhead){padding-top:calc(env(safe-area-inset-top,0px) + 26px);gap:12px}
+  main:has(.hoyhead) .hoyt{font-size:24px}
+  main:has(.hoyhead) .strip{padding:10px 16px}
+  main:has(.hoyhead) .plan{gap:6px}
+  main:has(.hoyhead) .plan li{padding:6px 12px}
+  main:has(.hoyhead) .btn.big{padding:12px}
+}
+@media (max-height:600px){
+  main:has(.hoyhead){padding-top:calc(env(safe-area-inset-top,0px) + 18px);gap:10px}
+  main:has(.hoyhead) .hoyt{font-size:22px}
+  main:has(.hoyhead) .hdate{display:none}
+  main:has(.hoyhead) .plan{gap:4px}
+  main:has(.hoyhead) .plan li{padding:5px 10px}
+  main:has(.hoyhead) .btn.big{padding:10px}
+}

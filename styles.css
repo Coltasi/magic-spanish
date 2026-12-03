@@ -358,3 +358,19 @@ main:has(.seg){gap:12px}
   .gr span,.ex .small{font-size:14px;line-height:1.25}
   .gex .ex:nth-child(3),.rule .ex:nth-child(4){display:none}
 }
+
+/* Hoy header v2: app name, roomier top, nothing wraps */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+main:has(.hoyhead){padding-top:max(36px,env(safe-area-inset-top,0px))}
+.hoyhead{align-items:center;margin-bottom:6px}
+.hoyt{font-size:32px;line-height:1;letter-spacing:.02em}
+.hoyt em{font-style:normal;color:var(--red)}
+.hdate{margin-top:6px}
+.planhead{white-space:nowrap}
+.planhead h2{white-space:nowrap}
+main:has(.hoyhead) .btn.big{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-height:700px){ main:has(.hoyhead){padding-top:24px} .hoyt{font-size:28px} }
+@media (max-height:660px){ .hoyt{display:block} main:has(.hoyhead){padding-top:20px} .hdate{margin-top:2px} .planhead h2{font-size:21px} }
+main:has(.hoyhead){padding-top:max(28px,env(safe-area-inset-top,0px))}
+.hoyhead{margin-bottom:0}
+@media (max-height:660px){ main:has(.hoyhead){padding-top:16px} }

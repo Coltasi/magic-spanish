@@ -329,19 +329,19 @@ function showToday() {
   const nextK = left.length ? left[0].k : null;
   const label = x => x.k === "words" ? (x.n ? `the idea + ${x.n} new words` : "the idea, revisited") : x.k === "grammar" ? escH(gramUnit().t) : x.k === "practice" ? `${x.n} exercises` : x.k === "review" ? `${x.n} words to review` : x.k === "listen" ? "a short conversation" : "5 numbers";
   render(`
-  <header class="hoyhead"><div><p class="hdate">${hoyDate()}</p><h1 class="hoyt">¡Hola!</h1></div><span class="pill">${streak} 🔥</span></header>
+  <header class="hoyhead"><div><h1 class="hoyt">Magic <em>Spanish</em></h1><p class="hdate">${hoyDate()}</p></div><span class="pill">${streak} 🔥</span></header>
   <button class="strip" data-go="pick" aria-label="Choose a lesson">
     <span class="striptxt"><span class="stripl">Lección ${L.n}</span><b>${escH(L.title)}</b></span>
     <span class="chg">Cambiar ›</span>
   </button>
-  <div class="planhead"><h2>${finished ? "Hecho hoy ✓" : "Tu plan de hoy"}</h2><span class="small">${finished ? "See you tomorrow" : `${plan.length} steps · about ${mins} min`}</span></div>
+  <div class="planhead"><h2>${finished ? "Hecho hoy ✓" : "Tu plan de hoy"}</h2><span class="small">${finished ? "See you tomorrow" : `${plan.length} pasos · ${mins} min`}</span></div>
   <ol class="plan">${plan.map((x, i) => {
     const d = done.includes(x.k) || finished, now = !finished && x.k === nextK;
     return `<li class="${d ? "done" : ""} ${now ? "now" : ""}"><span class="num">${d ? "✓" : i + 1}</span><span class="pt"><b>${SECTION_INFO[x.k].title}</b><span>${label(x)}</span></span><span class="pm">${x.min} min</span></li>`;
   }).join("")}</ol>
   ${finished
-      ? `<button class="btn big" data-go="start">Otra vez <span>· extra practice</span></button>`
-      : `<button class="btn primary big" data-go="start">${done.length ? "Continuar" : "Empezar"} <span>· paso ${plan.findIndex(x => x.k === nextK) + 1} de ${plan.length}</span></button>`}
+      ? `<button class="btn big" data-go="start">Otra vez <span>· extra</span></button>`
+      : `<button class="btn primary big" data-go="start">${done.length ? "Continuar" : "Empezar"} <span>· ${plan.findIndex(x => x.k === nextK) + 1} de ${plan.length}</span></button>`}
   <details class="extra"><summary>Practise just one part</summary><div class="chips">${plan.map(x => `<button data-go="only-${x.k}">${SECTION_INFO[x.k].title}</button>`).join("")}</div></details>`, "today");
 }
 

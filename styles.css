@@ -341,3 +341,20 @@ button.strip:active{transform:translateY(1px);box-shadow:none}
 @media (max-height:700px){ main:has(.hoyhead){padding-top:20px} .hoyt{font-size:28px} }
 @media (max-height:660px){ .hoyt{display:none} .hoyhead{align-items:center} }
 @media (max-height:660px){ main:has(.hoyhead){padding-top:14px;gap:9px} .plan li{padding:3px 12px} }
+
+/* picker: levels and tests */
+.seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);border-radius:14px;overflow:hidden}
+.seg button{background:none;border:0;padding:10px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.lvh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px}
+.lvh div{display:flex;flex-direction:column;line-height:1.2}
+.lvh b{font-family:var(--display);font-weight:500;font-size:22px}
+.lvh span{font-size:var(--t-small);color:var(--muted)}
+.lvtest{flex:none;background:var(--red);color:#fff;border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;font-size:var(--t-small);cursor:pointer}
+main:has(.seg){gap:12px}
+@media (max-height:660px) and (max-width:380px){
+  h2.lead{font-size:19px}
+  .gtable .gr{padding:4px 10px}
+  .gr span,.ex .small{font-size:14px;line-height:1.25}
+  .gex .ex:nth-child(3),.rule .ex:nth-child(4){display:none}
+}

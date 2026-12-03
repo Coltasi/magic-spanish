@@ -15,7 +15,7 @@ const KEY = "magic-spanish-v1";
 const DEFAULT = () => ({
   v: 1, current: 1, passed: [], cards: {}, notes: {}, lessonHist: {},
   streak: { count: 0, last: null, best: 0, shields: 0 }, days: {}, badges: {},
-  numRun: 0, numBest: 0, phrasesKnown: {}, vosRight: 0,
+  numRun: 0, numBest: 0, phrasesKnown: {}, vosRight: 0, gram: 0, gramDone: [],
   settings: { minutes: 12, strict: true, slow: false }
 });
 let S;
@@ -230,11 +230,22 @@ function maybePass(n) {
   return false;
 }
 
+/* ---------- grammar ---------- */
+const gramUnit = () => GRAMMAR[Math.min(S.gram || 0, GRAMMAR.length - 1)];
+function finishGrammar() {
+  const s = SESSION; if (!s || s.gDone || !s.gT) return; s.gDone = true;
+  const g = gramUnit(); s.gPassed = s.gR >= Math.min(4, s.gT);
+  s.gTitle = g.t;
+  if (s.gPassed) { if (!S.gramDone.includes(g.id)) S.gramDone.push(g.id); if (S.gram < GRAMMAR.length - 1) S.gram++; }
+  save();
+}
+
 /* ---------- session builder ---------- */
 const SECTION_INFO = {
   numbers: { title: "Números", icon: "🔢", what: n => "Warm up with 5 numbers. You'll hear some, read some and say some out loud." },
   listen: { title: "Escuchar", icon: "👂", what: n => "Listen to Marta and Roberto. Tap Siguiente for each line, then answer their question." },
-  words: { title: "Palabras nuevas", icon: "✏️", what: n => `First the idea of this lesson, then ${n} new words. Hear each one and type it once.` },
+  words: { title: "Lección", icon: "📖", what: n => n ? `The idea of today's lesson, then ${n} new words. Hear each one and type it once.` : "The idea of today's lesson again. You've met all its words, so practice and review do the rest." },
+  grammar: { title: "Gramática", icon: "📐", what: n => `Today: ${gramUnit().t}. A short explanation, then ${n} quick exercises. Get 4 right and tomorrow brings the next topic.` },
   practice: { title: "Practicar", icon: "💬", what: n => `${n} short exercises. Type the Spanish, then check.` },
   review: { title: "Repaso", icon: "🔁", what: n => `${n} words from earlier days. See the English, type the Spanish.` }
 };
@@ -246,9 +257,9 @@ function planFor(L) {
   const newWords = L.words.filter(w => !S.cards[cardId(L.n, w[0])]).slice(0, 5);
   const due = dueCards(reviewN);
   return [
-    { k: "numbers", n: 5, min: 1 },
+    { k: "words", n: newWords.length, min: Math.max(1, Math.ceil(newWords.length * 0.6)) },
     { k: "listen", n: L.chat.length, min: 2 },
-    { k: "words", n: newWords.length, min: Math.max(1, Math.ceil(newWords.length * 0.6)), skip: !newWords.length },
+    { k: "grammar", n: gramUnit().drill.length, min: 3 },
     { k: "practice", n: practiceN, min: 4 },
     { k: "review", n: due.length, min: Math.max(1, Math.ceil(due.length * 0.25)), skip: !due.length }
   ].filter(x => !x.skip);
@@ -270,12 +281,13 @@ function buildSession(only) {
     const add = st => steps.push(Object.assign(st, { sec }));
     if (!only) add({ k: "intro", n: info ? info.n : 0, min: info ? info.min : 0 });
     if (k === "numbers") add({ k: "numbers" });
+    if (k === "grammar") { const g = gramUnit(); add({ k: "grule", g }); shuffle(g.drill).forEach(p => add({ k: "practice", p, g })); }
     if (k === "listen") add({ k: "listen" });
     if (k === "words") { if (newWords.length) { add({ k: "rules" }); newWords.forEach(w => add({ k: "word", w })); } else add({ k: "rules" }); }
     if (k === "practice") pool.slice(0, practiceN).forEach(p => add({ k: "practice", p }));
     if (k === "review") { const due = dueCards(S.settings.minutes <= 8 ? 10 : S.settings.minutes >= 15 ? 20 : 15); due.forEach(id => add({ k: "review", id })); if (!due.length) add({ k: "nodue" }); }
   });
-  return { L, steps, i: 0, right: 0, total: 0, full: !only, lapsed: new Set(), resumed: done.length > 0 };
+  return { L, steps, i: 0, right: 0, total: 0, gR: 0, gT: 0, full: !only, lapsed: new Set(), resumed: done.length > 0 };
 }
 /* ---------- screens ---------- */
 const scr = $("#screen"), bar = $("#tabbar");
@@ -289,6 +301,9 @@ function go(id) {
   if (id === "numbers") return showNumbers();
   if (id === "path") return showPath();
   if (id === "start") return startSession();
+  if (id === "pick") return showPick();
+  if (id.startsWith("lesson-")) { S.current = +id.slice(7); save(); return showToday(); }
+  if (id.startsWith("gram-")) { S.gram = +id.slice(5); save(); return showToday(); }
   if (id.startsWith("only-")) return startSession(id.slice(5));
   showToday();
 }
@@ -308,10 +323,10 @@ function showToday() {
   const finished = S.streak.last === dayKey();
   const left = plan.filter(x => !done.includes(x.k)), mins = left.reduce((a, x) => a + x.min, 0);
   const nextK = left.length ? left[0].k : null;
-  const label = x => x.k === "words" ? `${x.n} new words` : x.k === "practice" ? `${x.n} exercises` : x.k === "review" ? `${x.n} words to review` : x.k === "listen" ? "a short conversation" : "5 numbers";
+  const label = x => x.k === "words" ? (x.n ? `the idea + ${x.n} new words` : "the idea, revisited") : x.k === "grammar" ? escH(gramUnit().t) : x.k === "practice" ? `${x.n} exercises` : x.k === "review" ? `${x.n} words to review` : x.k === "listen" ? "a short conversation" : "5 numbers";
   render(`
   <section class="strip">
-    <div class="striptxt"><span class="stripl">Lección ${L.n}</span><b>${escH(L.title)}</b></div>
+    <button class="striptxt" data-go="pick" aria-label="Choose a lesson"><span class="stripl">Lección ${L.n} · <u>cambiar</u></span><b>${escH(L.title)}</b></button>
     <span class="pill">${streak ? streak + " 🔥" : "0 🔥"}</span>
   </section>
   <div class="planhead"><h2>${finished ? "Hecho hoy ✓" : "Tu plan de hoy"}</h2><span class="small">${finished ? "See you tomorrow" : `${plan.length} steps · about ${mins} min`}</span></div>
@@ -334,14 +349,16 @@ function topbar() {
 }
 function nextStep() {
   const s = SESSION, cur = s.steps[s.i], nxt = s.steps[s.i + 1];
-  if (s.full && cur && cur.sec && (!nxt || nxt.sec.k !== cur.sec.k)) markSectionDone(cur.sec.k);
+  const leaving = cur && cur.sec && (!nxt || nxt.sec.k !== cur.sec.k);
+  if (leaving && cur.sec.k === "grammar") finishGrammar();
+  if (s.full && leaving) markSectionDone(cur.sec.k);
   s.i++; save(); runStep();
 }
 function runStep() {
   const s = SESSION; if (!s) return showToday();
   if (s.i >= s.steps.length) return finishSession();
   const st = s.steps[s.i];
-  ({ intro: stepIntro, numbers: stepNumbers, listen: stepListen, rules: stepRules, word: stepWord, practice: stepPractice, review: stepReview, nodue: stepNoDue })[st.k](st);
+  ({ intro: stepIntro, grule: stepGRule, numbers: stepNumbers, listen: stepListen, rules: stepRules, word: stepWord, practice: stepPractice, review: stepReview, nodue: stepNoDue })[st.k](st);
 }
 function stepIntro(st) {
   const sec = st.sec, info = SECTION_INFO[sec.k];
@@ -389,6 +406,23 @@ function stepListen() {
   }
   line(false);
 }
+function stepGRule(st) {
+  const g = st.g;
+  render(`${topbar()}<div><p class="small">Gramática · ${escH(g.t)}</p><h2>${escH(g.en)}</h2></div>
+  <div class="gtable">${g.rows.map(r => `<button class="gr" data-say="${escH(r[0].split(" · ")[0])}"><b>${escH(r[0])}</b><span>${escH(r[1])}</span></button>`).join("")}</div>
+  <div class="gex">${g.ex.map(x => `<button class="ex" data-say="${escH(x[1])}"><span class="small">${escH(x[0])}</span><b>${escH(x[1])}</b></button>`).join("")}</div>
+  <div class="spacer"></div><button class="btn primary big" id="cont">Practicar</button>`);
+  $("#cont").onclick = nextStep;
+}
+function showPick() {
+  SESSION = null;
+  const gi = Math.min(S.gram || 0, GRAMMAR.length - 1);
+  render(`<div class="pickhead"><h2>Elige qué estudiar</h2><button class="x" data-go="today" aria-label="Back">✕</button></div>
+  <p class="small">Lección: today's words, conversation and exercises.</p>
+  <div class="picklist">${LESSONS.map(l => { const st = lessonStatus(l.n); return `<button class="pk ${l.n === S.current ? "on" : ""}" data-go="lesson-${l.n}"><span class="num">${st.passed ? "✓" : l.n}</span><span class="pt"><b>${escH(l.title)}</b><span>${escH(l.sub)}${st.intro ? ` · ${st.intro} of ${st.total} words` : ""}</span></span></button>`; }).join("")}</div>
+  <p class="small">Gramática: one topic a day, in order. Jump to any.</p>
+  <div class="picklist grid">${GRAMMAR.map((g, i) => `<button class="pk ${i === gi ? "on" : ""}" data-go="gram-${i}"><span class="num">${S.gramDone.includes(g.id) ? "✓" : i + 1}</span><span class="pt"><b>${escH(g.t)}</b></span></button>`).join("")}</div>`, "today");
+}
 function stepRules() {
   const L = SESSION.L;
   render(`${topbar()}<div><p class="small">Lección ${L.n} · the idea</p><h2>${escH(L.idea)}</h2></div>
@@ -421,8 +455,8 @@ function stepWord(st) {
 }
 const KIND_LABEL = { cognate: "Make it Spanish", question: "Turn it into a question", answer: "Answer in Spanish", translate: "Say it in Spanish", verb: "Make the verb" };
 function stepPractice(st) {
-  const p = st.p, L = p.from ? lesson(p.from) : SESSION.L;
-  render(`${topbar()}<div><p class="small">${KIND_LABEL[p.t]}${p.from ? " · from lección " + p.from : ""}</p>
+  const p = st.p, L = p.from ? lesson(p.from) : SESSION.L, G = st.g;
+  render(`${topbar()}<div><p class="small">${G ? "Gramática · " + escH(G.t) + " · say it in Spanish" : KIND_LABEL[p.t] + (p.from ? " · from lección " + p.from : "")}</p>
     ${p.t === "answer" || p.t === "question" ? `<div class="wordrow"><h2>${escH(p.p)}</h2><button class="spk" data-say="${escH(p.p)}" ${p.t === "answer" ? "data-autosay" : ""} aria-label="Hear it">🔊</button></div>` : `<h2>${escH(p.p)}</h2>`}
     ${p.cue ? `<p class="cue">${escH(p.cue)}</p>` : ""}</div>
     ${answerInput("", `<button class="btn primary big" id="chk">Comprobar</button>`)}<div id="fbk"></div>`);
@@ -435,16 +469,17 @@ function stepPractice(st) {
   };
   function finish(ok, r) {
     SESSION.total++; if (ok) SESSION.right++;
-    recordPractice(L.n, ok); if (ok && p.vos) { S.vosRight++; award("vos"); }
+    if (G) { SESSION.gT++; if (ok) SESSION.gR++; } else recordPractice(L.n, ok);
+    if (ok && p.vos) { S.vosRight++; award("vos"); }
     say(p.a);
-    const table = L.verb && p.table ? conjTable(L.verb.stem, personOf(p.a)) : "";
+    const table = !G && L.verb && p.table ? conjTable(L.verb.stem, personOf(p.a)) : "";
     $("#fbk").innerHTML = `<div class="answer ${ok ? "good" : ""}"><div class="wordrow"><div class="word" style="font-size:var(--t-sub)">${escH(p.a)}</div><button class="spk" data-say="${escH(p.a)}" aria-label="Hear it">🔊</button></div>
       ${r === "accent" ? `<p class="small">Only the accents were off. Strict accents is on in Ajustes.</p>` : r === "right-accent" ? `<p class="small">Right. Watch the accents.</p>` : ""}
       ${p.tip && !ok ? `<p class="small">${escH(p.tip)}</p>` : ""}${!ok ? table : ""}</div>`;
     { const kk = scr.querySelector(".keys"); if (kk) kk.hidden = true; }
     $("#act").innerHTML = `<button class="btn primary big" id="nx">Siguiente</button>${!ok ? `<button class="link center" id="typo">I was right, it was a typo</button>` : ""}`;
     $("#nx").onclick = nextStep;
-    const ty = $("#typo"); if (ty) ty.onclick = () => { SESSION.right++; const h = S.lessonHist[L.n]; if (h && h.length) h[h.length - 1] = 1; nextStep(); };
+    const ty = $("#typo"); if (ty) ty.onclick = () => { SESSION.right++; if (G) SESSION.gR++; else { const h = S.lessonHist[L.n]; if (h && h.length) h[h.length - 1] = 1; } nextStep(); };
   }
   $("#af").onsubmit = e => { e.preventDefault(); check(); }; $("#chk").onclick = check;
   inp.focus({ preventScroll: true });
@@ -489,6 +524,7 @@ function finishSession() {
     ${s.full ? `<div class="streakup"><span class="flame">🔥</span><div><b>${streak} ${streak === 1 ? "día" : "días"}</b><p>${counted ? `Racha +1. ${nm - streak} more to the ${nm}-day badge.` : "Today already counted. Extra practice still helps."}</p></div></div>`
       : `<p class="small">Extra practice. Only the full daily session counts toward your streak.</p>`}
     ${badges.map(b => `<div class="newbadge"><span class="bdg ${b.c}">${escH(b.short)}</span><div><p class="small">Nueva insignia</p><b>${escH(b.label)}</b></div></div>`).join("")}
+    ${s.gDone ? `<p>Gramática · ${escH(s.gTitle)} · ${s.gR} of ${s.gT}${s.gPassed ? ` <b>✓</b><br><span class="small">Next topic: ${escH(gramUnit().t)}</span>` : `<br><span class="small">Same topic again tomorrow. 4 of 5 moves you on.</span>`}</p>` : ""}
     <div><p>Lección ${L.n}${passed ? " · <b>¡Superada!</b>" : ""}</p><div class="bar" style="margin:10px 0"><i style="width:${st.passed ? 100 : pct}%"></i></div>
     <p class="small">${passed ? (LESSONS.some(l => l.n === L.n + 1) ? `On to lección ${L.n + 1} tomorrow.` : "That's every lesson so far. More are coming.") : st.passed ? "Lesson passed. You can keep reviewing it." : `${st.intro} of ${st.total} words learned · ${pct}% right lately. At 85% with all words learned you move on.`}</p></div>
     <div class="spacer"></div><button class="btn primary big" data-go="today">Hasta mañana</button>`);

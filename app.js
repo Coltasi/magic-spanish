@@ -310,11 +310,9 @@ function showToday() {
   const nextK = left.length ? left[0].k : null;
   const label = x => x.k === "words" ? `${x.n} new words` : x.k === "practice" ? `${x.n} exercises` : x.k === "review" ? `${x.n} words to review` : x.k === "listen" ? "a short conversation" : "5 numbers";
   render(`
-  <section class="hero slim">
-    <div class="sun"></div>
-    <div class="hero-top"><span>Lección ${L.n}</span><span class="pill">${streak ? "Día " + streak + " 🔥" : "Empieza tu racha"}</span></div>
-    <div class="hero-title">${escH(L.title)}</div>
-    <p class="hero-sub">${escH(L.sub)}</p>
+  <section class="strip">
+    <div class="striptxt"><span class="stripl">Lección ${L.n}</span><b>${escH(L.title)}</b></div>
+    <span class="pill">${streak ? streak + " 🔥" : "0 🔥"}</span>
   </section>
   <div class="planhead"><h2>${finished ? "Hecho hoy ✓" : "Tu plan de hoy"}</h2><span class="small">${finished ? "See you tomorrow" : `${plan.length} steps · about ${mins} min`}</span></div>
   <ol class="plan">${plan.map((x, i) => {
@@ -324,7 +322,6 @@ function showToday() {
   ${finished
       ? `<button class="btn big" data-go="start">Otra vez <span>· extra practice</span></button>`
       : `<button class="btn primary big" data-go="start">${done.length ? "Continuar" : "Empezar"} <span>· paso ${plan.findIndex(x => x.k === nextK) + 1} de ${plan.length}</span></button>`}
-  <p class="small center">Press the button and the app takes you through each step in order.</p>
   <details class="extra"><summary>Practise just one part</summary><div class="chips">${plan.map(x => `<button data-go="only-${x.k}">${SECTION_INFO[x.k].title}</button>`).join("")}</div></details>`, "today");
 }
 
